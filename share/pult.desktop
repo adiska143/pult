@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Pult
+Comment=Access this computer from your phone
+Name[ru]=Пульт
+Comment[ru]=Доступ к этому компьютеру с телефона
+Exec=pult
+Icon=pult
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=wayvnc;vnc;remote;phone;
+StartupWMClass=pult

@@ -1,0 +1,22 @@
+{
+  "Access this computer from your phone": "Доступ к этому компьютеру с телефона",
+  "Address": "Адрес",
+  "Connect from AVNC or bVNC using this address": "Подключись в AVNC или bVNC по этому адресу",
+  "Copied": "Скопировано",
+  "Copy": "Копировать",
+  "Hide": "Скрыть",
+  "No wayvnc settings in %1. Run the setup script first.": "Нет настроек wayvnc в %1. Сначала запусти скрипт настройки.",
+  "Password": "Пароль",
+  "Quit": "Выход",
+  "Refresh the status": "Обновить состояние",
+  "Running": "Работает",
+  "Show": "Показать",
+  "Show or hide the shortcuts": "Показать или скрыть горячие клавиши",
+  "Start": "Запустить",
+  "Start or stop the server": "Запустить или остановить сервер",
+  "Stopped": "Остановлен",
+  "Stop": "Остановить",
+  "User": "Пользователь",
+  "wayvnc did not start. Check that port %1 is free and the Hyprland session is running.": "wayvnc не запустился. Проверь, что порт %1 свободен, а сессия Hyprland активна.",
+  "wayvnc is not installed. Install it with: sudo pacman -S wayvnc": "wayvnc не установлен. Установи: sudo pacman -S wayvnc"
+}

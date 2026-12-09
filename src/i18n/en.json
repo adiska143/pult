@@ -1,0 +1,22 @@
+{
+  "Access this computer from your phone": "Access this computer from your phone",
+  "Address": "Address",
+  "Connect from AVNC or bVNC using this address": "Connect from AVNC or bVNC using this address",
+  "Copied": "Copied",
+  "Copy": "Copy",
+  "Hide": "Hide",
+  "No wayvnc settings in %1. Run the setup script first.": "No wayvnc settings in %1. Run the setup script first.",
+  "Password": "Password",
+  "Quit": "Quit",
+  "Refresh the status": "Refresh the status",
+  "Running": "Running",
+  "Show": "Show",
+  "Show or hide the shortcuts": "Show or hide the shortcuts",
+  "Start": "Start",
+  "Start or stop the server": "Start or stop the server",
+  "Stopped": "Stopped",
+  "Stop": "Stop",
+  "User": "User",
+  "wayvnc did not start. Check that port %1 is free and the Hyprland session is running.": "wayvnc did not start. Check that port %1 is free and the Hyprland session is running.",
+  "wayvnc is not installed. Install it with: sudo pacman -S wayvnc": "wayvnc is not installed. Install it with: sudo pacman -S wayvnc"
+}
