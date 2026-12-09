@@ -180,7 +180,7 @@ private slots:
         const QString config = dir.filePath("config");
         QVERIFY(write(config, "address=0.0.0.0\nport=5901\nusername=bro\npassword=secret123\n"));
 
-        Backend backend(config, "/bin/true");
+        Backend backend(config, "/bin/true", {}, dir.filePath("settings.ini"));
         QVERIFY(backend.installed());
         QVERIFY(backend.configured());
         QCOMPARE(backend.username(), QString("bro"));
@@ -195,7 +195,7 @@ private slots:
         const QString config = dir.filePath("config");
         QVERIFY(write(config, "username=bro\n"));
 
-        Backend backend(config, "/bin/true");
+        Backend backend(config, "/bin/true", {}, dir.filePath("settings.ini"));
         QVERIFY(!backend.configured());
         QVERIFY(backend.password().isEmpty());
     }
@@ -204,7 +204,7 @@ private slots:
         QTemporaryDir dir;
         const QString config = dir.filePath("config");
         QVERIFY(write(config, "password=first\n"));
-        Backend backend(config, "/bin/true");
+        Backend backend(config, "/bin/true", {}, dir.filePath("settings.ini"));
         QCOMPARE(backend.password(), QString("first"));
 
         QVERIFY(write(config, "password=second\n"));
@@ -221,11 +221,49 @@ private slots:
         QTemporaryDir dir;
         const QString config = dir.filePath("config");
         QVERIFY(write(config, "username=bro\npassword=secret123\n"));
-        Backend backend(config, "/bin/true");
+        Backend backend(config, "/bin/true", {}, dir.filePath("settings.ini"));
 
         QGuiApplication::clipboard()->setText("old");
         backend.copyPassword();
         QCOMPARE(QGuiApplication::clipboard()->text(), QString("secret123"));
+    }
+
+    void backendRemembersGameMode() {
+        QTemporaryDir dir;
+        const QString settings = dir.filePath("settings.ini");
+        {
+            Backend backend(dir.filePath("config"), "/bin/true", {}, settings);
+            QVERIFY(!backend.gameMode());
+            backend.setGameMode(true);
+            QVERIFY(backend.gameMode());
+        }
+        // A new launch starts in the mode picked last time.
+        Backend again(dir.filePath("config"), "/bin/true", {}, settings);
+        QVERIFY(again.gameMode());
+    }
+
+    void backendFindsTheTailscaleAddress() {
+        QTemporaryDir dir;
+        const QString tailscale = dir.filePath("tailscale");
+        QVERIFY(write(tailscale, "#!/bin/bash\n"
+                                 "cat <<'JSON'\n"
+                                 "{\"BackendState\":\"Running\",\"Self\":{\"TailscaleIPs\":[\"fd7a::1\",\"100.101.102.103\"]}}\n"
+                                 "JSON\n"));
+        QFile::setPermissions(tailscale, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        QVERIFY(write(dir.filePath("config"), "password=secret\nport=5900\n"));
+
+        Backend backend(dir.filePath("config"), "/bin/true", tailscale, dir.filePath("settings.ini"));
+        QTRY_VERIFY(backend.tailscaleConnected());
+        // The IPv4 address, not the IPv6 one, with the server's port.
+        QCOMPARE(backend.tailscaleAddress(), QString("100.101.102.103:5900"));
+    }
+
+    void backendWithoutTailscale() {
+        QTemporaryDir dir;
+        Backend backend(dir.filePath("config"), "/bin/true", {}, dir.filePath("settings.ini"));
+        QVERIFY(!backend.tailscaleInstalled());
+        QVERIFY(!backend.tailscaleConnected());
+        QVERIFY(backend.tailscaleAddress().isEmpty());
     }
 
     void themeFallsBack() {
@@ -423,7 +461,7 @@ private slots:
         Translator translator(dir.path() + "/language", dir.path());
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend(dir.filePath("config"), "/bin/true");
+        Backend backend(dir.filePath("config"), "/bin/true", {}, dir.filePath("settings.ini"));
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -464,6 +502,18 @@ private slots:
         click(window, copy);
         QCOMPARE(QGuiApplication::clipboard()->text(), QString("secret123"));
         QTRY_COMPARE(copy->property("text").toString(), QString("Copied"));
+
+        auto *game = item(window->contentItem(), "gameModeSwitch");
+        QVERIFY(game);
+        const bool before = backend.gameMode();
+        click(window, game);
+        QTRY_COMPARE(backend.gameMode(), !before);
+
+        // No Tailscale on the test machine: the panel offers to install it.
+        auto *tailscale = item(window->contentItem(), "tailscaleButton");
+        QVERIFY(tailscale);
+        QVERIFY(tailscale->property("visible").toBool());
+        QCOMPARE(tailscale->property("text").toString(), QString("Install and turn on"));
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');

@@ -6,9 +6,9 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: win
     width: 620
-    height: 430
+    height: 630
     minimumWidth: 560
-    minimumHeight: 390
+    minimumHeight: 600
     visible: true
     title: "Pult"
     color: theme.background
@@ -32,6 +32,7 @@ ApplicationWindow {
 
     Shortcut { sequence: "Space"; onActivated: backend.toggle() }
     Shortcut { sequence: "R"; onActivated: backend.refresh() }
+    Shortcut { sequence: "G"; onActivated: backend.gameMode = !backend.gameMode }
     Shortcut { sequence: "?"; onActivated: help.opened ? help.close() : help.open() }
     Shortcut { sequence: "Q"; onActivated: Qt.quit() }
 
@@ -47,8 +48,8 @@ ApplicationWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 28
-            spacing: 16
+            anchors.margins: 26
+            spacing: 14
 
             RowLayout {
                 Layout.fillWidth: true
@@ -98,7 +99,7 @@ ApplicationWindow {
             // values in one column whatever the buttons beside them measure.
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: details.implicitHeight + 40
+                implicitHeight: details.implicitHeight + 36
                 radius: theme.radius
                 color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, theme.light ? 0.04 : 0.06)
                 border.width: 1
@@ -107,10 +108,10 @@ ApplicationWindow {
                 GridLayout {
                     id: details
                     anchors.fill: parent
-                    anchors.margins: 20
+                    anchors.margins: 18
                     columns: 3
                     columnSpacing: 12
-                    rowSpacing: 14
+                    rowSpacing: 12
 
                     Label {
                         Layout.preferredWidth: 120
@@ -196,6 +197,171 @@ ApplicationWindow {
                 }
             }
 
+            // Reaching this machine from outside the home network. Tailscale
+            // gives it a private address that works anywhere, with no port
+            // forwarding and no open ports.
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: remote.implicitHeight + 32
+                radius: theme.radius
+                color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, theme.light ? 0.04 : 0.06)
+                border.width: 1
+                border.color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.10)
+
+                ColumnLayout {
+                    id: remote
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        Label {
+                            text: qsTr("From anywhere")
+                            font.pixelSize: 14
+                            font.bold: true
+                        }
+                        Item { Layout.fillWidth: true }
+                        Label {
+                            text: "Tailscale"
+                            color: theme.colors.muted
+                            font.pixelSize: 12
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: backend.tailscaleConnected
+                        spacing: 12
+
+                        Label {
+                            Layout.preferredWidth: 130
+                            text: qsTr("Tailscale address")
+                            color: theme.colors.muted
+                            font.pixelSize: 13
+                        }
+                        Label {
+                            objectName: "tailscaleAddress"
+                            Layout.fillWidth: true
+                            text: backend.tailscaleAddress
+                            font.family: "monospace"
+                            font.pixelSize: 15
+                            elide: Text.ElideRight
+                        }
+                        Button {
+                            objectName: "copyTailscaleButton"
+                            flat: true
+                            text: win.copiedField === "tailscale" ? qsTr("Copied") : qsTr("Copy")
+                            Material.roundedScale: theme.radius
+                            onClicked: {
+                                backend.copyTailscale()
+                                win.copiedField = "tailscale"
+                                copiedTimer.restart()
+                            }
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        visible: !backend.tailscaleConnected && !backend.tailscaleBusy
+                        text: backend.tailscaleInstalled
+                              ? qsTr("Turn Tailscale on to reach this computer from any network.")
+                              : qsTr("Tailscale is not installed. Pult can install it and turn it on.")
+                        color: theme.colors.muted
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 13
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        visible: backend.tailscaleBusy
+                        text: qsTr("Turning on Tailscale…")
+                        color: theme.colors.muted
+                        font.pixelSize: 13
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: !backend.tailscaleConnected
+                        spacing: 8
+
+                        Button {
+                            id: tailscaleButton
+                            objectName: "tailscaleButton"
+                            text: backend.tailscaleInstalled ? qsTr("Connect") : qsTr("Install and turn on")
+                            enabled: !backend.tailscaleBusy
+                            flat: false
+                            Material.roundedScale: theme.radius
+                            onClicked: backend.enableTailscale()
+                            contentItem: Label {
+                                text: tailscaleButton.text
+                                font: tailscaleButton.font
+                                color: theme.foreground
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                        Button {
+                            objectName: "tailscaleLoginButton"
+                            visible: backend.tailscaleLoginUrl !== ""
+                            text: qsTr("Open the login page")
+                            flat: true
+                            Material.roundedScale: theme.radius
+                            onClicked: Qt.openUrlExternally(backend.tailscaleLoginUrl)
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        visible: backend.tailscaleError !== ""
+                        text: qsTr("Tailscale did not turn on: %1").arg(backend.tailscaleError)
+                        color: theme.colors.red
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 12
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                ColumnLayout {
+                    spacing: 2
+
+                    Label {
+                        text: qsTr("Game mode")
+                        font.pixelSize: 14
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: backend.restartNeeded
+                              ? qsTr("Restart the server to apply the mode.")
+                              : qsTr("60 fps and GPU encoding instead of 30 fps")
+                        color: backend.restartNeeded ? theme.colors.yellow : theme.colors.muted
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 12
+                    }
+                }
+                Item { Layout.fillWidth: true }
+
+                Button {
+                    objectName: "restartButton"
+                    visible: backend.restartNeeded
+                    text: qsTr("Restart")
+                    flat: true
+                    Material.roundedScale: theme.radius
+                    onClicked: backend.restart()
+                }
+
+                Switch {
+                    objectName: "gameModeSwitch"
+                    checked: backend.gameMode
+                    onToggled: backend.gameMode = checked
+                }
+            }
+
             Label {
                 Layout.fillWidth: true
                 visible: !backend.installed
@@ -278,6 +444,7 @@ ApplicationWindow {
                 model: [
                     { keys: "Space", action: qsTr("Start or stop the server") },
                     { keys: "R", action: qsTr("Refresh the status") },
+                    { keys: "G", action: qsTr("Turn game mode on or off") },
                     { keys: "?", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Q", action: qsTr("Quit") }
                 ]
